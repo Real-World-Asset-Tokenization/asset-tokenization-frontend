@@ -117,7 +117,7 @@ export async function requestRevaluation(assetId, newValuationLKR, approvalRef, 
 /**
  * Execute Owner-Initiated Tokenization via MetaMask
  * 
- * 1. Checks and switches network to Hardhat Local (31337)
+ * 1. Checks and switches network to Sepolia
  * 2. Connects signer via MetaMask
  * 3. Verifies owner authorization on-chain
  * 4. Calls assetToken.tokenize(assetId) directly
@@ -131,7 +131,7 @@ export async function executeOwnerTokenization(assetId, onStatusUpdate = () => {
   }
 
   // 1. Ensure correct network
-  onStatusUpdate("Verifying blockchain network (Hardhat 31337)...");
+  onStatusUpdate("Verifying blockchain network (Sepolia)...");
   await checkAndSwitchNetwork();
 
   // 2. Obtain signer and contracts

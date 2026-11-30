@@ -40,7 +40,7 @@ export default function TeammatesHubModal({ onClose }) {
           <div>
             <h3 className="text-xs font-semibold text-[#FFFFFF] uppercase tracking-wider mb-2 flex items-center gap-1.5">
               <Layers className="w-4 h-4 text-[#22e07a]" />
-              1. Deployed Smart Contract Addresses (Localhost 31337)
+              1. Deployed Smart Contract Addresses (Sepolia testnet)
             </h3>
             <div className="space-y-2">
               <div className="p-3 rounded-xl bg-[#090D22] border border-[#94A3BB]/20 flex items-center justify-between">

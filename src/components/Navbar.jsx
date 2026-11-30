@@ -244,7 +244,7 @@ function NavbarInner({ embedded }) {
                 className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/30 rounded-lg hover:bg-amber-500/20"
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
-                Switch Network (31337)
+                Switch to Sepolia
               </button>
             )}
 

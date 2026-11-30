@@ -3,8 +3,13 @@ import deployedData from "../contracts/deployedContracts.json";
 import { resolveUserWallet } from "../lib/walletResolver";
 import { API_BASE_URL, authHeaders } from "../lib/config";
 
-export const LOCAL_CHAIN_ID = 31337;
-export const LOCAL_CHAIN_HEX = "0x7a69";
+// Target network: Sepolia testnet. (Export names kept as LOCAL_* so existing imports keep working.)
+// Override the RPC with VITE_RPC_URL in .env (e.g. your own Alchemy/Infura Sepolia URL).
+export const LOCAL_CHAIN_ID = 11155111;
+export const LOCAL_CHAIN_HEX = "0xaa36a7";
+export const CHAIN_NAME = "Sepolia";
+export const RPC_URL = import.meta.env.VITE_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com";
+export const BLOCK_EXPLORER_URL = "https://sepolia.etherscan.io";
 
 export function getContractAddresses() {
   const c = deployedData?.contracts || {};
@@ -34,12 +39,12 @@ export function getContractAddresses() {
 }
 
 export function getReadonlyProvider() {
-  return new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+  return new ethers.JsonRpcProvider(RPC_URL);
 }
 
 export async function getBrowserProvider() {
   if (!window.ethereum) {
-    return new ethers.JsonRpcProvider("http://127.0.0.1:8545");
+    return new ethers.JsonRpcProvider(RPC_URL);
   }
   return new ethers.BrowserProvider(window.ethereum);
 }
@@ -58,9 +63,10 @@ export async function checkAndSwitchNetwork() {
         params: [
           {
             chainId: LOCAL_CHAIN_HEX,
-            chainName: "Hardhat Localhost",
-            nativeCurrency: { name: "ETH", symbol: "ETH", decimals: 18 },
-            rpcUrls: ["http://127.0.0.1:8545"],
+            chainName: "Sepolia",
+            nativeCurrency: { name: "Sepolia ETH", symbol: "ETH", decimals: 18 },
+            rpcUrls: [RPC_URL],
+            blockExplorerUrls: [BLOCK_EXPLORER_URL],
           },
         ],
       });
@@ -72,7 +78,7 @@ export async function checkAndSwitchNetwork() {
 
 export const walletImportHelp =
   "If that account is not in your MetaMask list, add it: MetaMask menu → Add account or hardware wallet → Import account, then paste its private key " +
-  "(for the local test chain, the keys are printed by `npx hardhat node`, where Account #0 is 0xf39f…2266 and Account #1 is 0x7099…79c8).";
+  "(on Sepolia, use the private key of the wallet you funded from a Sepolia faucet).";
 
 /**
  * Makes sure MetaMask shares the wallet saved on the signed-in account with this site.
