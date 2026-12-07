@@ -21,6 +21,7 @@ import Portfolio from './pages/Portfolio';
 import ProfitDashboard from './pages/ProfitDashboard';
 import GasAnalytics from './pages/GasAnalytics';
 import PropertySales from './pages/PropertySales';
+import Governance from './pages/Governance';
 import VerifiedAssets from './pages/VerifiedAssets';
 import TokenizationPreview from './pages/TokenizationPreview';
 import TokenizationStatus from './pages/TokenizationStatus';
@@ -59,6 +60,7 @@ function AppRoutes() {
       <Route path="/tokenization/status/:assetId" element={<TokenizationStatus />} />
       <Route path="/profit-dashboard" element={<ProfitDashboard />} />
       <Route path="/sales" element={<PropertySales />} />
+      <Route path="/governance" element={<Governance />} />
       <Route path="/gas-analytics" element={user?.role === 'admin' ? <GasAnalytics /> : <Navigate to="/login" replace />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="/valuations/revalue" element={<PropertyRevaluation />} />

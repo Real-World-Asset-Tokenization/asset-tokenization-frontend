@@ -28,7 +28,8 @@ function NavbarInner({ embedded }) {
   const { user, logout, isAuthenticated, linkWallet } = useAuth();
   const { currency, formatMUSD } = useCurrency();
   const { currentConfig, activeRole } = useRole();
-  const [metaMaskAccount, setMetaMaskAccount] = useState("");
+  // Every account MetaMask shares with this site, selected one first.
+  const [mmAccounts, setMmAccounts] = useState([]);
   const [mUsdBalance, setMUsdBalance] = useState(null);
   const [balanceError, setBalanceError] = useState("");
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
@@ -41,6 +42,11 @@ function NavbarInner({ embedded }) {
   const activeWallet = userWallet;
   const walletRef = useRef(activeWallet);
   walletRef.current = activeWallet;
+  // If this login's wallet is among the shared accounts it is used, whichever one is selected.
+  // Derived on each render, so it stays right when the login or its saved wallet changes.
+  const metaMaskAccount = mmAccounts.find((a) => sameWallet(userWallet, a)) || mmAccounts[0] || "";
+  // The wallet the user looked for in MetaMask's account chooser and did not get back.
+  const [missingWallet, setMissingWallet] = useState("");
 
   // Whose wallet MetaMask is currently on: "yours" | "other_user" | "unlinked" | null (unknown).
   const [mmOwner, setMmOwner] = useState(null);
@@ -99,7 +105,7 @@ function NavbarInner({ embedded }) {
 
   const handleLogout = () => {
     logout();
-    setMetaMaskAccount("");
+    setMmAccounts([]);
     setMUsdBalance(0);
     navigate("/login");
   };
@@ -141,11 +147,7 @@ function NavbarInner({ embedded }) {
     };
   }, [activeWallet, fetchBalance]);
 
-  const handleAccountsChanged = (accounts) => {
-    // If MetaMask shares several accounts, prefer the one saved on this login.
-    const nextAcc = accounts?.find((a) => sameWallet(walletRef.current, a)) || accounts?.[0] || "";
-    setMetaMaskAccount(nextAcc);
-  };
+  const handleAccountsChanged = (accounts) => setMmAccounts(accounts || []);
 
   const checkConnection = async () => {
     if (!window.ethereum) return;
@@ -155,7 +157,7 @@ function NavbarInner({ embedded }) {
       setIsWrongNetwork(currentChainId !== LOCAL_CHAIN_ID);
 
       const accounts = await window.ethereum.request({ method: "eth_accounts" });
-      setMetaMaskAccount(accounts?.find((a) => sameWallet(walletRef.current, a)) || accounts?.[0] || "");
+      setMmAccounts(accounts || []);
     } catch (err) {
       console.warn("Connection check error:", err);
     }
@@ -180,11 +182,10 @@ function NavbarInner({ embedded }) {
         : await window.ethereum.request({ method: "eth_requestAccounts" });
       const picked = accounts?.find((a) => sameWallet(userWallet, a)) || accounts?.[0];
       if (!picked) return;
-      setMetaMaskAccount(picked);
+      setMmAccounts(accounts);
       if (userWallet) {
-        if (!sameWallet(userWallet, picked)) {
-          setWalletError("MetaMask is on a different account than this login.");
-        }
+        setDismissedKey("");
+        setMissingWallet(sameWallet(userWallet, picked) ? "" : userWallet);
         return;
       }
       // First connection: save this wallet on the account so future logins show it automatically.
@@ -217,11 +218,9 @@ function NavbarInner({ embedded }) {
         accounts = await window.ethereum.request({ method: "eth_accounts" });
       }
       if (accounts && accounts.length > 0) {
-        const picked = accounts.find((a) => sameWallet(userWallet, a)) || accounts[0];
-        setMetaMaskAccount(picked);
-        setWalletError(userWallet && !sameWallet(userWallet, picked)
-          ? "MetaMask is still on a different account. Tick the wallet linked to this login."
-          : "");
+        setMmAccounts(accounts);
+        setDismissedKey("");
+        setMissingWallet(userWallet && !accounts.some((a) => sameWallet(userWallet, a)) ? userWallet : "");
       }
     } catch (err) {
       console.warn("Account switch request error:", err);
@@ -293,27 +292,34 @@ function NavbarInner({ embedded }) {
 
                 {(() => {
                   const key = `${metaMaskAccount}|${userWallet}`;
+                  // No warning at all when MetaMask shares this login's wallet.
                   const wrongAccount = Boolean(userWallet && mmConnected && !isSynced);
+                  const notFound = wrongAccount && missingWallet === userWallet;
                   if (!(walletError || wrongAccount) || dismissedKey === key) return null;
+                  const primary = "mt-3 w-full px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold cursor-pointer";
                   return (
                     <div role="alert" className="absolute right-0 top-full mt-2 z-50 w-72 max-w-[calc(100vw-2rem)] p-3 rounded-xl border border-rose-500/40 bg-zinc-950 text-xs text-rose-200 shadow-xl">
                       <div className="flex gap-2">
                         <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                         <span className="flex-1 leading-snug">
-                          {walletError || "MetaMask is on a different account than this login."}
+                          {walletError || (notFound
+                            ? "MetaMask did not share this login's wallet."
+                            : "Your wallet is not connected in MetaMask.")}
                           {userWallet && <span className="block mt-1 text-zinc-400">This login uses <span className="font-mono text-zinc-200">{formatAddr(userWallet)}</span>.</span>}
                         </span>
                         <button onClick={() => { setWalletError(""); setDismissedKey(key); }} className="text-zinc-400 hover:text-white cursor-pointer" aria-label="Dismiss">×</button>
                       </div>
-                      {userWallet && (
-                        <button onClick={switchMetaMaskAccount} className="mt-3 w-full px-3 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold cursor-pointer">
-                          Change account
-                        </button>
+                      {notFound ? (
+                        <>
+                          <p className="mt-2 leading-snug text-zinc-400">{walletImportHelp}</p>
+                          <button onClick={switchMetaMaskAccount} className={primary}>Try again</button>
+                          <Link to="/settings" onClick={() => setDismissedKey(key)} className="mt-2 block w-full px-3 py-2 rounded-lg border border-zinc-800 hover:bg-zinc-800 text-center text-xs font-semibold text-zinc-300">
+                            Use a different wallet for this login
+                          </Link>
+                        </>
+                      ) : userWallet && (
+                        <button onClick={switchMetaMaskAccount} className={primary}>Connect my wallet</button>
                       )}
-                      <details className="mt-2 text-zinc-400">
-                        <summary className="cursor-pointer hover:text-white">Account not in MetaMask?</summary>
-                        <p className="mt-1 leading-snug">{walletImportHelp}</p>
-                      </details>
                     </div>
                   );
                 })()}

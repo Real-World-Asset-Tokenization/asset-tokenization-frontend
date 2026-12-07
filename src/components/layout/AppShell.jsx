@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Hexagon, LayoutDashboard, ShieldCheck, Activity, Building2, PlusCircle, Coins, Wallet,
   ShoppingBag, Search, PanelLeftClose, PanelLeftOpen, Menu, X, LogOut, ChevronDown,
-  TrendingUp, Gift, Users, Scale, ClipboardCheck, Banknote, Fuel, Tag, Sun, Moon, Settings, Gavel,
+  TrendingUp, Gift, Users, Scale, ClipboardCheck, Banknote, Fuel, Tag, Sun, Moon, Settings, Gavel, Vote,
 } from "lucide-react";
 import Navbar from "../Navbar";
 import { ShellContext } from "./shellContext";
@@ -30,6 +30,7 @@ const NAV_BY_ROLE = {
         { to: "/owner/portfolio", label: "Holdings & Valuations", icon: Wallet },
         { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
         { to: "/sales", label: "Property Sales", icon: Gavel },
+        { to: "/governance", label: "Property Votes", icon: Vote },
       ] },
       { title: "Account", items: [{ to: "/settings", label: "Settings", icon: Settings }] },
     ],
@@ -43,6 +44,7 @@ const NAV_BY_ROLE = {
         { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
         { to: "/portfolio", label: "My Portfolio", icon: Wallet },
         { to: "/sales", label: "Property Sales", icon: Gavel },
+        { to: "/governance", label: "Property Votes", icon: Vote },
       ] },
       { title: "Returns", items: [
         { to: "/profit-dashboard", label: "Returns", icon: TrendingUp },
@@ -65,6 +67,7 @@ const NAV_BY_ROLE = {
       ] },
       { title: "Operations", items: [
         { to: "/sales", label: "Property Sales", icon: Gavel },
+        { to: "/governance", label: "Property Votes", icon: Vote },
         { to: "/gas-analytics", label: "Gas Analytics", icon: Fuel, adminOnly: true },
         { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
       ] },

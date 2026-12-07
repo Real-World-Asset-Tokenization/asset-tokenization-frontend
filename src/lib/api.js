@@ -252,6 +252,14 @@ export const salesAPI = {
   cancel: (offerId) => api.post(`/sales/${offerId}/cancel`),
 };
 
+export const governanceAPI = {
+  list: () => api.get("/governance"),
+  get: (proposalId, address) => api.get(`/governance/${proposalId}`, { params: address ? { address } : {} }),
+  vote: (proposalId, support, signature) => api.post(`/governance/${proposalId}/votes`, { support, signature }),
+  relayVotes: (proposalId) => api.post(`/governance/${proposalId}/relay-votes`),
+  finalize: (proposalId) => api.post(`/governance/${proposalId}/finalize`),
+};
+
 // Admin-only gas analytics (the token is attached by the interceptor above).
 export const gasAPI = {
   getSummary: () => api.get('/gas/summary'),

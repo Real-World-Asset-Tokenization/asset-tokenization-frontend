@@ -872,6 +872,15 @@ p { color: #a1a1aa; }
 }
 .app-shell.theme-light::before, .app-shell.theme-light::after { content: none; }
 .app-shell.theme-light :is(.bg-indigo-600, .bg-emerald-600, .bg-blue-600) { background-image: none; background-color: #15803d; color: #ffffff !important; }
+.app-shell.theme-light [role="tablist"] { background: #e2e8f0; }
+.app-shell.theme-light [role="tab"] { color: #475569; }
+.app-shell.theme-light [role="tab"]:hover { color: #0f172a; }
+.app-shell.theme-light [role="tab"][aria-selected="true"] { background: #15803d !important; color: #ffffff !important; }
+.app-shell.theme-light .bg-\[\#17181a\], .app-shell.theme-light .bg-\[\#1b1c1f\] { background-color: #f1f5f9 !important; }
+.app-shell.theme-light .bg-\[\#232427\] { background-color: #ffffff !important; }
+.app-shell.theme-light .border-\[\#2c2d31\] { border-color: #d9e1ee !important; }
+.app-shell.theme-light .text-\[\#a1a1aa\], .app-shell.theme-light .text-\[\#8e8f98\] { color: #53617a !important; }
+.app-shell.theme-light .text-\[\#d4d4d8\] { color: #344158 !important; }
 
 /* ---- Public pages (home, sign in, register) ---- */
 .auth-bg {

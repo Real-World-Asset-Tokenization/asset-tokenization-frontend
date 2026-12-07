@@ -4,6 +4,7 @@ import { useAuth } from "../context/AuthContext";
 import { useCurrency } from "../context/CurrencyContext";
 import { resolveUserWallet } from "../lib/walletResolver";
 import { UP, DOWN, FLAT, colorOf, arrowOf, pctText } from "../lib/marketStats";
+import { queryEvents } from "../lib/queryEvents";
 
 // Chart box. Points sit inside the axis so their labels never run into the price scale or the edge.
 const L = 78, T = 44, B = 250, EDGE = 776, PAD_LEFT = 64, PAD_RIGHT = 84;
@@ -35,8 +36,8 @@ export default function PropertyValueChart() {
         const block = await runner.getBlockNumber();
         const [ids, registrations, changes] = await Promise.all([
           registryContract.getAllAssetIds({ blockTag: block }),
-          registryContract.queryFilter("AssetRegistered", 0, block),
-          registryContract.queryFilter("AssetValuationUpdated", 0, block),
+          queryEvents(registryContract, "AssetRegistered", block),
+          queryEvents(registryContract, "AssetValuationUpdated", block),
         ]);
         const dates = new Map();
         async function date(number) {
