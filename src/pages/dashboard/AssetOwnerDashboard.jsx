@@ -9,6 +9,7 @@ import { resolveUserWallet } from "../../lib/walletResolver";
 import { isAssetOwnedByUser } from "../../lib/assetOwnership";
 import Navbar from "../../components/Navbar";
 import AddWalletModal from "../../components/AddWalletModal";
+import LivenessDetection from "../../components/LivenessDetection";
 import IdMethodPicker, { idMethod } from "../../components/IdMethodPicker";
 import {
   Building,
@@ -34,6 +35,7 @@ import {
   ArrowRight,
   RefreshCw
 } from "lucide-react";
+import { API_BASE_URL } from "../../lib/config";
 
 // Inside the owner workspace this page serves several sidebar entries:
 //   view="assets" (My Assets), view="assets" + openNew (Submit Asset),
@@ -59,6 +61,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
   const [kycStatus, setKycStatus] = useState(null);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [showLivenessModal, setShowLivenessModal] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [idNumber, setIdNumber] = useState("");
   const [idType, setIdType] = useState("national_id");
@@ -142,7 +145,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
     setAssetLoading(true);
     try {
       // Fetch real registered assets from backend database API filtered by owner
-      const res = await fetch("http://localhost:5001/api/assets/owned", {
+      const res = await fetch(`${API_BASE_URL}/assets/owned`, {
         headers: { Authorization: `Bearer ${user.token}` },
       });
       const data = await res.json();
@@ -256,7 +259,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
 
     try {
       const response = await kycAPI.uploadAsset(formData);
-      setSuccessMsg("Asset successfully submitted for deed verification and legal review!");
+      setSuccessMsg("Asset successfully submitted for document verification and legal review!");
 
       // Reset form
       setAssetUploadData({
@@ -311,6 +314,26 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
       setSuccessMsg("Identity document uploaded successfully!");
     } catch (err) {
       setError(err.response?.data?.message || "Document upload failed");
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleLivenessCapture = async (file, livenessData) => {
+    setUploading(true);
+    setError("");
+
+    const formData = new FormData();
+    formData.append("selfie", file);
+    formData.append("livenessData", JSON.stringify(livenessData));
+
+    try {
+      await kycAPI.uploadSelfie(formData);
+      await fetchKYCStatus();
+      setSuccessMsg("Owner selfie biometric uploaded successfully!");
+      setShowLivenessModal(false);
+    } catch (err) {
+      setError(err.response?.data?.message || "Selfie upload failed");
     } finally {
       setUploading(false);
     }
@@ -530,7 +553,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
 
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-lg">
             <div className="flex items-center justify-between text-zinc-400 mb-2 text-xs font-semibold uppercase tracking-wider">
-              <span>Verified & Tokenized</span>
+              <span>Documents Verified & Tokenized</span>
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             </div>
             <div className="text-2xl font-black text-emerald-400">
@@ -543,14 +566,14 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
 
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-lg">
             <div className="flex items-center justify-between text-zinc-400 mb-2 text-xs font-semibold uppercase tracking-wider">
-              <span>Pending Verification</span>
+              <span>Documents Pending Verification</span>
               <Clock className="w-4 h-4 text-amber-400" />
             </div>
             <div className="text-2xl font-black text-amber-400">
               {pendingAssets.length} <span className="text-sm font-normal text-zinc-400">Properties</span>
             </div>
             <div className="text-xs text-zinc-400 mt-2">
-              Title deeds & cadastral plans under review
+              Documents under verification
             </div>
           </div>
 
@@ -579,7 +602,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                   Ready to Register or Tokenize a Real-World Property?
                 </h3>
                 <p className="text-xs text-zinc-400 max-w-2xl">
-                  Upload deed certificates, cadastral survey plans, and appraisal figures. Legally verified properties can be fractionalized on the Ethereum blockchain into ERC-1155 tokens.
+                  Upload title deed, survey plan, land registry extracts, certificates, and prior deeds. Legally verified properties can be fractionalized on the Ethereum blockchain into ERC-1155 tokens.
                 </p>
               </div>
 
@@ -659,10 +682,10 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                 </h3>
                 <p className="text-xs text-zinc-400 max-w-md mx-auto mt-1 mb-5">
                   {assetStatusFilter === "verified"
-                    ? "Submit your pending property deeds for verification or onboard a new asset."
+                    ? "Submit your pending property documents for verification or onboard a new asset."
                     : assetStatusFilter === "pending"
                     ? "All registered properties have completed legal verification."
-                    : "Begin by registering your first real-world property deed for fractional tokenization."}
+                    : "Begin by registering your first real-world property with full documentation for fractional tokenization."}
                 </p>
                 {!isInvestor && (
                   <button
@@ -984,6 +1007,14 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                 <label className="block text-xs font-semibold text-zinc-300 mb-1">
                   Owner Live Selfie Biometric
                 </label>
+                <button
+                  type="button"
+                  onClick={() => setShowLivenessModal(true)}
+                  disabled={uploading}
+                  className="mb-2 w-full py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold rounded-lg transition-colors disabled:opacity-50"
+                >
+                  {uploading ? "Processing..." : "Capture Live Selfie"}
+                </button>
                 <input
                   type="file"
                   onChange={handleSelfieUpload}
@@ -1031,7 +1062,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                     <span className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-300 flex items-center justify-center shrink-0"><Building className="w-5 h-5" /></span>
                     <div className="min-w-0">
                       <h2 className="text-xl font-bold text-white">Submit a property</h2>
-                      <p className="text-sm text-[#98a2c3]">Tell us about the land or building. The compliance team checks your documents before it can be tokenized.</p>
+                      <p className="text-sm text-[#98a2c3]">Tell us about the land or building. Upload all required documents for automated verification and compliance review.</p>
                     </div>
                   </div>
                   <button type="button" onClick={() => setShowAddAssetModal(false)} aria-label="Close" className="p-2 rounded-lg text-[#98a2c3] hover:text-white hover:bg-[#141c33] shrink-0"><X className="w-5 h-5" /></button>
@@ -1096,19 +1127,22 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                     </section>
 
                     <section className="space-y-3">
-                      <h3 className="flex items-center gap-2.5 font-semibold text-white"><span className="w-6 h-6 rounded-full bg-indigo-500/15 text-indigo-300 text-xs font-bold flex items-center justify-center">3</span>Documents</h3>
-                      <p className="text-sm text-[#98a2c3]">PDF or photo. These are used to prove you own the property.</p>
+                      <h3 className="flex items-center gap-2.5 font-semibold text-white"><span className="w-6 h-6 rounded-full bg-indigo-500/15 text-indigo-300 text-xs font-bold flex items-center justify-center">3</span>Documents & proofs</h3>
+                      <p className="text-sm text-[#98a2c3]">PDF or photo. Upload all required documents to prove ownership and facilitate verification.</p>
                       <div className="grid sm:grid-cols-2 gap-3">
                         {fileBox("deed", "Title deed", "Choose a file")}
                         {fileBox("surveyPlan", "Survey plan", "Choose a file")}
+                        {fileBox("extracts", "Land registry extracts", "Choose a file")}
+                        {fileBox("certificates", "Certificates", "Choose a file")}
+                        {fileBox("priorDeeds", "Prior deeds", "Choose a file")}
                       </div>
                     </section>
 
                     <section className="rounded-xl border border-[#1b2440] bg-[#0e1426] p-4">
                       <h3 className="flex items-center gap-2 text-sm font-semibold text-white mb-2"><Clock className="w-4 h-4 text-indigo-300" />What happens next</h3>
                       <ol className="space-y-1.5 text-sm text-[#98a2c3] list-decimal pl-5">
-                        <li>Your deed is read automatically and a fingerprint of it is saved.</li>
-                        <li>A compliance officer checks the land registry and approves it.</li>
+                        <li>Your documents are read automatically and checked for authenticity.</li>
+                        <li>A compliance officer reviews all documents and approves the property.</li>
                         <li>You create {ready ? shares.toLocaleString() : "your"} tokens in your wallet and can put them on sale.</li>
                       </ol>
                     </section>
@@ -1117,7 +1151,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                   <div className="flex flex-col-reverse sm:flex-row gap-3 p-5 sm:px-6 border-t border-[#1b2440] bg-[#0b1124]">
                     <button type="button" onClick={() => setShowAddAssetModal(false)} className="sm:w-40 py-3 rounded-xl border border-[#1b2440] bg-[#0e1426] hover:bg-[#141c33] text-sm font-semibold text-[#c3cae2]">Cancel</button>
                     <button type="submit" disabled={assetUploading} className="flex-1 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-sm font-bold text-white disabled:opacity-50 disabled:cursor-not-allowed">
-                      {assetUploading ? "Uploading and checking…" : "Submit property"}
+                      {assetUploading ? "Uploading documents and checking…" : "Submit property"}
                     </button>
                   </div>
                 </form>
@@ -1133,6 +1167,16 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
         onClose={() => setShowAddWalletModal(false)}
         onSuccess={() => detectWallet()}
       />
+
+      {/* Liveness Detection Modal */}
+      {showLivenessModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <LivenessDetection
+            onCapture={handleLivenessCapture}
+            onCancel={() => setShowLivenessModal(false)}
+          />
+        </div>
+      )}
     </div>
   );
 }

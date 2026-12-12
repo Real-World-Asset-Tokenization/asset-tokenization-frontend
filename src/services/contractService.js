@@ -1,6 +1,7 @@
 import { ethers } from "ethers";
 import deployedData from "../contracts/deployedContracts.json";
 import { resolveUserWallet } from "../lib/walletResolver";
+import { API_BASE_URL, authHeaders } from "../lib/config";
 
 export const LOCAL_CHAIN_ID = 31337;
 export const LOCAL_CHAIN_HEX = "0x7a69";
@@ -16,6 +17,9 @@ export function getContractAddresses() {
     governanceAddress: c.AssetGovernance?.address || "0x4A679253410272dd5232B3Ff7cF5dbB88f295319",
     snapshotDistributionAddress: c.SnapshotProfitDistribution?.address || "0x7a2088a1bFc9d81c55368AE168C2C02570cB814F",
     distributionAddress: c.ProfitDistribution?.address || "0x09635F643e140090A9A8Dcd712eD6285858ceBef",
+    propertySaleAddress: c.PropertySale?.address || "",
+    // Marketplaces that were replaced: their past trades still count toward price history.
+    previousTokenMarketplaces: deployedData?.previousTokenMarketplaces || [],
 
     registryAbi: c.AssetRegistry?.abi || [],
     tokenAbi: c.AssetToken?.abi || [],
@@ -24,7 +28,8 @@ export function getContractAddresses() {
     tokenMarketplaceAbi: c.TokenMarketplace?.abi || [],
     governanceAbi: c.AssetGovernance?.abi || [],
     snapshotDistributionAbi: c.SnapshotProfitDistribution?.abi || [],
-    distributionAbi: c.ProfitDistribution?.abi || []
+    distributionAbi: c.ProfitDistribution?.abi || [],
+    propertySaleAbi: c.PropertySale?.abi || []
   };
 }
 
@@ -146,6 +151,7 @@ export async function getContracts(withSigner = false) {
   const tokenMarketplaceContract = new ethers.Contract(addrs.tokenMarketplaceAddress, addrs.tokenMarketplaceAbi, runner);
   const distributionContract = new ethers.Contract(addrs.distributionAddress, addrs.distributionAbi, runner);
   const governanceContract = new ethers.Contract(addrs.governanceAddress, addrs.governanceAbi, runner);
+  const saleContract = addrs.propertySaleAddress ? new ethers.Contract(addrs.propertySaleAddress, addrs.propertySaleAbi, runner) : null;
 
   return {
     registryContract,
@@ -154,6 +160,7 @@ export async function getContracts(withSigner = false) {
     tokenMarketplaceContract,
     distributionContract,
     governanceContract,
+    saleContract,
     addrs,
     runner
   };
@@ -194,16 +201,11 @@ export async function getPaymentTokenBalance(walletAddress, { throwOnError = fal
 
 export async function trackTxGas(txHash, operationType, payerAddress, payerCategory = "Investor", assetId = null) {
   try {
-    await fetch("http://localhost:5001/api/marketplace/track-tx", {
+    // The backend reads the payer and cost from the transaction itself; only the hash and context are sent.
+    await fetch(`${API_BASE_URL}/marketplace/track-tx`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        txHash,
-        operationType,
-        payerAddress,
-        payerCategory,
-        assetId
-      })
+      headers: { "Content-Type": "application/json", ...authHeaders() },
+      body: JSON.stringify({ txHash, operationType, assetId })
     });
   } catch (err) {
     console.warn("Could not log tx gas to backend:", err);
