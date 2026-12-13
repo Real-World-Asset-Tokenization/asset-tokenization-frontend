@@ -549,7 +549,6 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
               Exclusively owned by this address
             </div>
           </div>
-        </div>
 
           <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 shadow-lg">
             <div className="flex items-center justify-between text-zinc-400 mb-2 text-xs font-semibold uppercase tracking-wider">

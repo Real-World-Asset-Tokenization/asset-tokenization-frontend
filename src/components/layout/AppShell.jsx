@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Hexagon, LayoutDashboard, ShieldCheck, Activity, Building2, PlusCircle, Coins, Wallet,
   ShoppingBag, Search, PanelLeftClose, PanelLeftOpen, Menu, X, LogOut, ChevronDown,
-  TrendingUp, Gift, Users, Scale, ClipboardCheck, Banknote, Fuel, Tag, Sun, Moon, Settings, Gavel,
+  TrendingUp, Gift, Users, Scale, ClipboardCheck, Banknote, Fuel, Tag, Sun, Moon, Settings, Gavel, Sparkles,
 } from "lucide-react";
 import Navbar from "../Navbar";
 import { ShellContext } from "./shellContext";
@@ -41,6 +41,7 @@ const NAV_BY_ROLE = {
       { title: "Overview", items: [{ to: "/dashboard/investor", label: "Dashboard", icon: LayoutDashboard }] },
       { title: "Invest", items: [
         { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
+        { to: "/decision-support", label: "AI Match", icon: Sparkles },
         { to: "/portfolio", label: "My Portfolio", icon: Wallet },
         { to: "/sales", label: "Property Sales", icon: Gavel },
       ] },
