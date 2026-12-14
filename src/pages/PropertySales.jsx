@@ -13,7 +13,7 @@ export default function PropertySales() {
     <div className={pageClass}>
       <PageHeader
         title="Whole-property sales"
-        subtitle="A buyer can offer to buy a whole property. Token holders vote, and the sale goes ahead only if more than half of ALL tokens vote yes. Everyone is then paid by the tokens they hold, whether or not they voted yes."
+        subtitle="A buyer can offer to buy a whole property. Token holders vote, and the sale goes ahead only if at least 75% of ALL tokens vote yes within 7 days (Companies Act No. 7 of 2007, Section 143). Everyone is then paid by the tokens they hold, whether or not they voted yes."
         actions={<ActionButton onClick={() => setRefreshKey((k) => k + 1)} icon={RefreshCw}>Refresh</ActionButton>}
       />
       <WholeAssetSalesSection key={refreshKey} compact />

@@ -117,7 +117,7 @@ export default function TradeTicket({
               Whole-property buyout &amp; exit
             </p>
             <p className="text-xs text-[#a1a1aa] leading-relaxed">
-              Instead of trading tokens one by one, a buyer can place an escrow offer for 100% of this property. All token holders vote (more than 50% yes required), and everyone is paid out proportionally.
+              Instead of trading tokens one by one, a buyer can place an escrow offer for 100% of this property. All token holders vote for 7 days (at least 75% yes required, Companies Act No. 7 of 2007, Section 143), and everyone is paid out proportionally.
             </p>
           </div>
           <dl className="space-y-2 text-sm px-1">

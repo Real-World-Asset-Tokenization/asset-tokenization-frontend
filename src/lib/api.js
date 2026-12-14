@@ -249,7 +249,15 @@ export const salesAPI = {
   relayVotes: (offerId) => api.post(`/sales/${offerId}/relay-votes`),
   finalize: (offerId) => api.post(`/sales/${offerId}/finalize`),
   confirm: (offerId) => api.post(`/sales/${offerId}/confirm`),
+  deliver: (offerId) => api.post(`/sales/${offerId}/deliver`),
   cancel: (offerId) => api.post(`/sales/${offerId}/cancel`),
+};
+
+// Messages saved on the server for the signed-in user (sale approved, confirmed, complete, ...).
+export const notificationsAPI = {
+  list: () => api.get("/notifications"),
+  read: (id) => api.post(`/notifications/${id}/read`),
+  readAll: () => api.post("/notifications/read-all"),
 };
 
 export const governanceAPI = {
@@ -268,6 +276,13 @@ export const gasAPI = {
   getScenario: () => api.get('/gas/scenario'),
   getTransactions: (params) => api.get('/gas/transactions', { params }),
   sync: () => api.post('/gas/sync'),
+};
+
+// Public, read-only ownership ledger rebuilt from on-chain transfer logs.
+export const ledgerAPI = {
+  getAsset: (assetId) => api.get(`/ledger/${assetId}`),
+  getWallet: (assetId, address) => api.get(`/ledger/${assetId}/wallet/${address}`),
+  verifyTx: (txHash) => api.get(`/ledger/tx/${txHash}`),
 };
 
 export default api;

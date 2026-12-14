@@ -29,6 +29,7 @@ import OwnerPortfolio from './pages/OwnerPortfolio';
 import PropertyRevaluation from './pages/PropertyRevaluation';
 import ValuationApprovals from './pages/ValuationApprovals';
 import Settings from './pages/Settings';
+import OwnershipLedger from './pages/OwnershipLedger';
 import AppShell from './components/layout/AppShell';
 
 const PUBLIC_PATHS = ['/', '/login', '/register'];
@@ -62,6 +63,8 @@ function AppRoutes() {
       <Route path="/sales" element={<PropertySales />} />
       <Route path="/governance" element={<Governance />} />
       <Route path="/gas-analytics" element={user?.role === 'admin' ? <GasAnalytics /> : <Navigate to="/login" replace />} />
+      <Route path="/ledger" element={<OwnershipLedger />} />
+      <Route path="/ledger/:assetId" element={<OwnershipLedger />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="/valuations/revalue" element={<PropertyRevaluation />} />
       <Route path="/valuations/approvals" element={<ValuationApprovals />} />

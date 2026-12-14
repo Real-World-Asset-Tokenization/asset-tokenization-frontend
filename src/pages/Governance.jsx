@@ -5,6 +5,8 @@ import { resolveUserWallet } from "../lib/walletResolver";
 import { governanceAPI } from "../lib/api";
 import { useMarketplaceData } from "../lib/marketplaceData";
 import { getContracts, trackTxGas } from "../services/contractService";
+import { OpenSaleVotes } from "../components/market/WholeAssetSalesSection";
+import { notifyVotesChanged } from "../lib/useVotesWaiting";
 import { Card, Badge, Skeleton, ActionButton, PageHeader, pageClass, fmtDate } from "../components/ui/dash";
 
 const BLOCKS_PER_DAY = 7200; // Sepolia makes about one block every 12 seconds
@@ -75,6 +77,8 @@ export default function Governance() {
           <button onClick={load} className="underline cursor-pointer">Retry</button>
         </p>
       )}
+
+      <OpenSaleVotes />
 
       {!isAdmin && <NewProposal wallet={wallet} onDone={load} />}
 
@@ -181,6 +185,7 @@ function ProposalCard({ proposal: p, list, wallet, isAdmin, onChanged }) {
       const result = await fn();
       setMsg({ type: "ok", text: typeof okText === "function" ? okText(result) : okText });
       await onChanged();
+      notifyVotesChanged();
     } catch (err) {
       setMsg({ type: "err", text: messageOf(err) });
     } finally {
