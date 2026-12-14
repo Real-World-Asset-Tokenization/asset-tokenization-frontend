@@ -1,18 +1,22 @@
 import { ethers } from "ethers";
 import { getContracts } from "./contractService";
 import { calculateCostBasis } from "../lib/returnAccounting";
+import { queryEvents } from "../lib/queryEvents";
 
 export async function loadInvestorReturns(wallet) {
   const { registryContract, tokenContract, tokenMarketplaceContract, paymentTokenContract, runner, addrs } = await getContracts(false);
   try {
     const block = await runner.getBlockNumber();
-    const [ids, decimals, trades, single, batches] = await Promise.all([
+    const [ids, decimals, listed, signed, single, batches] = await Promise.all([
       registryContract.getAllAssetIds({ blockTag: block }),
       paymentTokenContract.decimals(),
-      tokenMarketplaceContract.queryFilter("ListingPurchased", 0, block),
-      tokenContract.queryFilter("TransferSingle", 0, block),
-      tokenContract.queryFilter("TransferBatch", 0, block),
+      queryEvents(tokenMarketplaceContract, "ListingPurchased", block),
+      queryEvents(tokenMarketplaceContract, "SignedOrderFilled", block),
+      queryEvents(tokenContract, "TransferSingle", block),
+      queryEvents(tokenContract, "TransferBatch", block),
     ]);
+    // A purchase is either a normal listing or a signed sell offer; both carry the same price fields.
+    const trades = [...listed, ...signed];
     const allTransfers = [...single, ...batches].sort((a, b) => a.blockNumber - b.blockNumber || a.index - b.index);
     return await Promise.all(ids.map(async id => {
       const [asset, rawBalance] = await Promise.all([

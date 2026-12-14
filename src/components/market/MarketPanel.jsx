@@ -6,7 +6,7 @@ import StockChart from "./StockChart";
 import OrderBook from "./OrderBook";
 
 // Chart + order book for one property, reloaded whenever its offers change.
-export default function MarketPanel({ asset, listings, referenceLKR, wallet }) {
+export default function MarketPanel({ asset, listings, referenceLKR, wallet, onSelectOffer, selectedListingId, onTradesLoaded }) {
   const { formatMUSD, convert } = useCurrency();
   const [trades, setTrades] = useState(null);
   const [error, setError] = useState("");
@@ -17,10 +17,16 @@ export default function MarketPanel({ asset, listings, referenceLKR, wallet }) {
     let cancelled = false;
     setError("");
     loadTradeHistory(asset.tokenId)
-      .then((rows) => { if (!cancelled) setTrades(rows.map((r) => ({ t: r.at.getTime(), price: r.price, amount: r.amount }))); })
+      .then((rows) => {
+        if (!cancelled) {
+          const mapped = rows.map((r) => ({ t: r.at.getTime(), price: r.price, amount: r.amount }));
+          setTrades(mapped);
+          onTradesLoaded?.(mapped);
+        }
+      })
       .catch(() => { if (!cancelled) { setTrades((t) => t || []); setError("Trade history could not be loaded from the blockchain."); } });
     return () => { cancelled = true; };
-  }, [asset.tokenId, key]);
+  }, [asset.tokenId, key, onTradesLoaded]);
 
   const approved = referenceLKR != null ? convert(referenceLKR, "LKR", "USD") : null;
   const ask = offers.length ? Math.min(...offers.map((o) => o.pricePerTokenFormatted)) : null;
@@ -32,7 +38,15 @@ export default function MarketPanel({ asset, listings, referenceLKR, wallet }) {
         ? <p className="rounded-2xl border border-[#1b2440] bg-[#0b1124] p-6 text-[#98a2c3]">Loading market…</p>
         : <>
             <StockChart trades={trades} approved={approved} ask={ask} formatMUSD={formatMUSD} title={`${asset.name} · price per token`} />
-            <OrderBook offers={offers} trades={trades} wallet={wallet} formatMUSD={formatMUSD} ownerWallet={asset.ownerWallet} />
+            <OrderBook
+              offers={offers}
+              trades={trades}
+              wallet={wallet}
+              formatMUSD={formatMUSD}
+              ownerWallet={asset.ownerWallet}
+              onSelectOffer={onSelectOffer}
+              selectedListingId={selectedListingId}
+            />
           </>}
     </div>
   );

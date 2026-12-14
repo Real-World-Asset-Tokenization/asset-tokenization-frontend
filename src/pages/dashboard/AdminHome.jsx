@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Users, ShieldCheck, Building2, Coins, Scale, ChevronRight, RefreshCw, ClipboardCheck } from "lucide-react";
 import api, { authAPI, kycAPI } from "../../lib/api";
 import { valuationApi } from "../../services/valuationApi";
+import { useAdminSaleTasks } from "../../lib/useAdminSaleTasks";
 import { useCurrency } from "../../context/CurrencyContext";
 import { Card, CardLink, PageHeader, ActionButton, Stat, Badge, Empty, ago, pageClass } from "../../components/ui/dash";
 
@@ -14,6 +15,7 @@ export default function AdminHome() {
   const { formatLKR, formatMUSD } = useCurrency();
   const [d, setD] = useState(null);
   const [errors, setErrors] = useState([]);
+  const sale = useAdminSaleTasks(true);
 
   const load = useCallback(async () => {
     setD(null); setErrors([]);
@@ -46,6 +48,11 @@ export default function AdminHome() {
   const failedPublications = d ? d.approved.filter((p) => p.blockchainPublicationStatus === "FAILED") : [];
 
   const queue = d ? [
+    { label: "Sales approved: confirm legal transfer", count: sale.confirm, to: "/sales", bad: sale.confirm > 0 },
+    { label: "Sale votes ready to finalize", count: sale.finalize, to: "/sales" },
+    { label: "Sale offers to open for voting", count: sale.open, to: "/sales" },
+    { label: "Signed sale votes to submit", count: sale.relay, to: "/sales" },
+    { label: "Confirmed sales: tokens to deliver", count: sale.deliver, to: "/sales" },
     { label: "KYC submissions to review", count: kycQueue, to: "/dashboard/admin" },
     { label: "Assets awaiting verification", count: assetQueue.length, to: "/dashboard/admin" },
     { label: "Accounts not yet verified", count: unverifiedUsers, to: "/dashboard/admin" },

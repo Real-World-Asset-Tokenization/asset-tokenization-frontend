@@ -1,5 +1,6 @@
 import { ethers } from "ethers";
 import { getContracts, getContractAddresses, trackTxGas } from "./contractService";
+import { queryEvents } from "../lib/queryEvents";
 
 const STATUS = ["Active", "Sold", "Cancelled"];
 const isLive = (l, now = Date.now() / 1000) => l.status === "Active" && (!l.expiresAt || l.expiresAt > now);
@@ -68,8 +69,8 @@ const marketplaces = (c) => [c, ...getContractAddresses().previousTokenMarketpla
 
 async function fillEvents(c, { buyer = null, seller = null } = {}) {
   const found = await Promise.all(marketplaces(c).map(async (m) => Promise.all([
-    m.queryFilter(m.filters.ListingPurchased(null, buyer, seller)),
-    m.interface.getEvent("SignedOrderFilled") ? m.queryFilter(m.filters.SignedOrderFilled(null, seller, buyer)) : [],
+    queryEvents(m, m.filters.ListingPurchased(null, buyer, seller)),
+    m.interface.getEvent("SignedOrderFilled") ? queryEvents(m, m.filters.SignedOrderFilled(null, seller, buyer)) : [],
   ])));
   const normal = found.flatMap(([n]) => n);
   const signed = found.flatMap(([, sg]) => sg);
@@ -87,7 +88,7 @@ async function fillEvents(c, { buyer = null, seller = null } = {}) {
 async function royaltiesPaidBy(c, wallet) {
   const paid = new Map();
   if (!c.interface.getEvent("RoyaltyPaid")) return paid;
-  const events = (await Promise.all(marketplaces(c).map((m) => m.queryFilter(m.filters.RoyaltyPaid(null, null, wallet))))).flat();
+  const events = (await Promise.all(marketplaces(c).map((m) => queryEvents(m, m.filters.RoyaltyPaid(null, null, wallet))))).flat();
   for (const e of events) {
     const key = `${e.transactionHash}:${Number(e.args.assetId)}`;
     paid.set(key, (paid.get(key) || 0) + Number(ethers.formatUnits(e.args.amount, 6)));

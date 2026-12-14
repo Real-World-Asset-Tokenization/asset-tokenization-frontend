@@ -21,6 +21,7 @@ import Portfolio from './pages/Portfolio';
 import ProfitDashboard from './pages/ProfitDashboard';
 import GasAnalytics from './pages/GasAnalytics';
 import PropertySales from './pages/PropertySales';
+import Governance from './pages/Governance';
 import VerifiedAssets from './pages/VerifiedAssets';
 import TokenizationPreview from './pages/TokenizationPreview';
 import TokenizationStatus from './pages/TokenizationStatus';
@@ -29,6 +30,7 @@ import PropertyRevaluation from './pages/PropertyRevaluation';
 import ValuationApprovals from './pages/ValuationApprovals';
 import DecisionSupport from './pages/DecisionSupport';
 import Settings from './pages/Settings';
+import OwnershipLedger from './pages/OwnershipLedger';
 import AppShell from './components/layout/AppShell';
 
 const PUBLIC_PATHS = ['/', '/login', '/register'];
@@ -61,7 +63,10 @@ function AppRoutes() {
       <Route path="/tokenization/status/:assetId" element={<TokenizationStatus />} />
       <Route path="/profit-dashboard" element={<ProfitDashboard />} />
       <Route path="/sales" element={<PropertySales />} />
+      <Route path="/governance" element={<Governance />} />
       <Route path="/gas-analytics" element={user?.role === 'admin' ? <GasAnalytics /> : <Navigate to="/login" replace />} />
+      <Route path="/ledger" element={<OwnershipLedger />} />
+      <Route path="/ledger/:assetId" element={<OwnershipLedger />} />
       <Route path="/settings" element={<Settings />} />
       <Route path="/valuations/revalue" element={<PropertyRevaluation />} />
       <Route path="/valuations/approvals" element={<ValuationApprovals />} />
