@@ -589,7 +589,15 @@ export default function ComplianceOfficerDashboard() {
                             </span>
                           </td>
                           <td className="px-4 py-3 text-sm text-zinc-600 dark:text-zinc-400">
-                            {asset.riskScore !== undefined ? `${asset.riskScore}/100` : 'N/A'}
+                            <span className="inline-flex items-center gap-1">
+                              {asset.riskScore !== undefined ? `${asset.riskScore}/100` : 'N/A'}
+                              {asset.aiGenerated && (
+                                <span className="rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-500/20 dark:text-red-300">AI-gen</span>
+                              )}
+                              {asset.manipulationDetected && (
+                                <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Edited</span>
+                              )}
+                            </span>
                           </td>
                           <td className="px-4 py-3">
                             <button
@@ -963,6 +971,113 @@ export default function ComplianceOfficerDashboard() {
                         )}
                       </div>
                     </div>
+
+                    {/* AI Document Verification */}
+                    {(() => {
+                      const docVerifications = assetDetails.asset.documentVerifications || {};
+                      const docFields = ['deed', 'surveyPlan', 'extracts', 'priorDeeds', 'certificates'];
+                      const hasResults = docFields.some((f) => docVerifications[f]);
+                      const fieldLabels = { deed: 'Deed', surveyPlan: 'Survey Plan', extracts: 'Extracts', priorDeeds: 'Prior Deeds', certificates: 'Certificates' };
+                      const decisionColors = {
+                        approved: 'bg-green-100 text-green-700 dark:bg-green-500/20 dark:text-green-300',
+                        under_review: 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300',
+                        rejected: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300',
+                        pending: 'bg-zinc-100 text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300',
+                      };
+                      return (
+                        <div className={sectionCardClass}>
+                          <h3 className={sectionTitleClass}>
+                            <ShieldCheckIcon className="h-4 w-4" /> AI Document Verification
+                          </h3>
+                          {!hasResults ? (
+                            <p className="text-sm text-zinc-500 dark:text-zinc-400">
+                              {assetDetails.asset.verificationStatus === 'pending'
+                                ? 'Automated verification is running in the background…'
+                                : 'No automated verification results yet. The owner can run verification manually.'}
+                            </p>
+                          ) : (
+                            <div className="space-y-3">
+                              {docFields.filter((f) => docVerifications[f]).map((field) => {
+                                const v = docVerifications[field];
+                                const decision = v.error ? 'error' : (v.finalDecision || 'pending');
+                                return (
+                                  <div key={field} className="rounded-xl border border-zinc-200 bg-white/60 p-3 dark:border-zinc-700 dark:bg-zinc-800/60">
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{fieldLabels[field]}</span>
+                                      <div className="flex items-center gap-2">
+                                        {v.riskScore !== undefined && (
+                                          <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">Risk {v.riskScore}/100</span>
+                                        )}
+                                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${decisionColors[decision] || decisionColors.pending}`}>
+                                          {decision === 'error' ? 'Error' : decision.replace('_', ' ')}
+                                        </span>
+                                      </div>
+                                    </div>
+                                    <div className="mt-2 flex flex-wrap gap-1.5">
+                                      {v.aiGenerated?.is_generated && (
+                                        <span className="rounded bg-red-100 px-2 py-0.5 text-[10px] font-bold text-red-700 dark:bg-red-500/20 dark:text-red-300">
+                                          AI-generated{v.aiGenerated.confidence ? ` (${Math.round(v.aiGenerated.confidence * 100)}%)` : ''}
+                                          {v.aiGenerated.generator_name ? ` · ${v.aiGenerated.generator_name}` : ''}
+                                        </span>
+                                      )}
+                                      {v.manipulation?.manipulationDetected && (
+                                        <span className="rounded bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">
+                                          Manipulated{v.manipulation.confidence ? ` (${Math.round(v.manipulation.confidence * 100)}%)` : ''}
+                                        </span>
+                                      )}
+                                      {v.clarity?.passed === false && (
+                                        <span className="rounded bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700 dark:bg-orange-500/20 dark:text-orange-300">
+                                          Low quality{v.clarity.qualityScore !== undefined ? ` (${Math.round(v.clarity.qualityScore * 100)}%)` : ''}
+                                        </span>
+                                      )}
+                                      {v.duplicateOf && (
+                                        <span className="rounded bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-700 dark:bg-purple-500/20 dark:text-purple-300">Duplicate</span>
+                                      )}
+                                      {v.error && (
+                                        <span className="rounded bg-zinc-200 px-2 py-0.5 text-[10px] font-bold text-zinc-600 dark:bg-zinc-700 dark:text-zinc-300">{v.error}</span>
+                                      )}
+                                    </div>
+                                    <details className="mt-2">
+                                      <summary className="cursor-pointer text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                                        Detection details
+                                      </summary>
+                                      <div className="mt-2 space-y-1.5 text-xs text-zinc-600 dark:text-zinc-300">
+                                        {v.abortReason && <div><span className="font-semibold">Abort reason:</span> {v.abortReason}</div>}
+                                        {Array.isArray(v.clarity?.issues) && v.clarity.issues.length > 0 && (
+                                          <div>
+                                            <span className="font-semibold">Clarity issues:</span>
+                                            <ul className="ml-4 list-disc">{v.clarity.issues.map((issue, i) => <li key={i}>{issue}</li>)}</ul>
+                                          </div>
+                                        )}
+                                        {v.aiGenerated && !v.aiGenerated.is_generated && v.aiGenerated.method && (
+                                          <div><span className="font-semibold">AI check:</span> not AI-generated ({v.aiGenerated.method})</div>
+                                        )}
+                                        {v.manipulation && !v.manipulation.manipulationDetected && v.manipulation.method && (
+                                          <div><span className="font-semibold">Manipulation check:</span> none detected ({v.manipulation.method})</div>
+                                        )}
+                                        {v.ocrFieldsExtracted !== undefined && (
+                                          <div><span className="font-semibold">OCR fields extracted:</span> {v.ocrFieldsExtracted}/7</div>
+                                        )}
+                                        {v.riskFactors && Object.keys(v.riskFactors).length > 0 && (
+                                          <div>
+                                            <span className="font-semibold">Risk factors:</span>
+                                            <ul className="ml-4 list-disc">
+                                              {Object.entries(v.riskFactors).map(([k, f]) => (
+                                                <li key={k}>{k}: score {f?.score ?? 'n/a'}/{f?.maxScore ?? 'n/a'}</li>
+                                              ))}
+                                            </ul>
+                                          </div>
+                                        )}
+                                      </div>
+                                    </details>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })()}
 
                     {/* Document Preview */}
                     {assetDetails.asset.document && (

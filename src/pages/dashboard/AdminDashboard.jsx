@@ -666,7 +666,7 @@ export default function AdminDashboard() {
                         {selectedAsset.documents.deed && (
                           <div>
                             <h4 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Deed</h4>
-                            {selectedAsset.documents.deed.url.match(/\.(jpg|jpeg|png)$/i) ? (
+                            {selectedAsset.documents.deed.url.match(/\.(jpe?g|png)(\?|#|$)/i) ? (
                               <img
                                 src={selectedAsset.documents.deed.url}
                                 alt="Deed"
@@ -691,7 +691,7 @@ export default function AdminDashboard() {
                         {selectedAsset.documents.surveyPlan && (
                           <div>
                             <h4 className="text-sm font-medium text-zinc-700 dark:text-zinc-300 mb-2">Survey Plan</h4>
-                            {selectedAsset.documents.surveyPlan.url.match(/\.(jpg|jpeg|png)$/i) ? (
+                            {selectedAsset.documents.surveyPlan.url.match(/\.(jpe?g|png)(\?|#|$)/i) ? (
                               <img
                                 src={selectedAsset.documents.surveyPlan.url}
                                 alt="Survey Plan"
