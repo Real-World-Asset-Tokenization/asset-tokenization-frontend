@@ -190,7 +190,8 @@ export default function Portfolio() {
               </dl>
 
               <div className="mt-5 flex flex-wrap gap-2">
-                <ActionButton to="/marketplace" primary icon={ShoppingBag}>Buy more</ActionButton>
+                {/* Nothing left to buy once you hold every share of the property */}
+                {h.balance < h.supply && <ActionButton to="/marketplace" primary icon={ShoppingBag}>Buy more</ActionButton>}
                 <ActionButton to="/marketplace/sell" icon={Tag}>Sell shares</ActionButton>
                 <ActionButton to={`/tokenization/status/${info?.assetId ?? h.id}`} icon={Receipt}>Ownership record</ActionButton>
               </div>

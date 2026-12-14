@@ -3,12 +3,17 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   Hexagon, LayoutDashboard, ShieldCheck, Activity, Building2, PlusCircle, Coins, Wallet,
   ShoppingBag, Search, PanelLeftClose, PanelLeftOpen, Menu, X, LogOut, ChevronDown,
-  TrendingUp, Gift, Users, Scale, ClipboardCheck, Banknote, Fuel, Tag, Sun, Moon, Settings, Gavel,
+  TrendingUp, Gift, Users, Scale, ClipboardCheck, Banknote, Fuel, Tag, Sun, Moon, Settings, Gavel, Vote, FileCheck2,
 } from "lucide-react";
 import Navbar from "../Navbar";
 import { ShellContext } from "./shellContext";
 import { useAuth } from "../../context/AuthContext";
 import { useRole } from "../../context/RoleContext";
+import { resolveUserWallet } from "../../lib/walletResolver";
+import { useVotesWaiting } from "../../lib/useVotesWaiting";
+import { useAdminSaleTasks } from "../../lib/useAdminSaleTasks";
+import { useSaleAlerts } from "../../lib/useSaleAlerts";
+import { useCurrency } from "../../context/CurrencyContext";
 
 // Every item links to a page that exists. Design items with no backing feature
 // (notifications, settings, SPV management, bank accounts) are intentionally absent.
@@ -30,6 +35,8 @@ const NAV_BY_ROLE = {
         { to: "/owner/portfolio", label: "Holdings & Valuations", icon: Wallet },
         { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
         { to: "/sales", label: "Property Sales", icon: Gavel },
+        { to: "/governance", label: "Property Votes", icon: Vote },
+        { to: "/ledger", label: "Ownership Ledger", icon: FileCheck2 },
       ] },
       { title: "Account", items: [{ to: "/settings", label: "Settings", icon: Settings }] },
     ],
@@ -43,6 +50,8 @@ const NAV_BY_ROLE = {
         { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
         { to: "/portfolio", label: "My Portfolio", icon: Wallet },
         { to: "/sales", label: "Property Sales", icon: Gavel },
+        { to: "/governance", label: "Property Votes", icon: Vote },
+        { to: "/ledger", label: "Ownership Ledger", icon: FileCheck2 },
       ] },
       { title: "Returns", items: [
         { to: "/profit-dashboard", label: "Returns", icon: TrendingUp },
@@ -65,6 +74,8 @@ const NAV_BY_ROLE = {
       ] },
       { title: "Operations", items: [
         { to: "/sales", label: "Property Sales", icon: Gavel },
+        { to: "/governance", label: "Property Votes", icon: Vote },
+        { to: "/ledger", label: "Ownership Ledger", icon: FileCheck2 },
         { to: "/gas-analytics", label: "Gas Analytics", icon: Fuel, adminOnly: true },
         { to: "/marketplace", label: "Marketplace", icon: ShoppingBag },
       ] },
@@ -79,6 +90,15 @@ export default function AppShell({ children }) {
   const { user, logout } = useAuth();
   const { currentConfig, activeRole } = useRole();
   const config = NAV_BY_ROLE[activeRole] || NAV_BY_ROLE.investor;
+  // Votes this wallet can still cast: shown as a count on the Property Sales / Property Votes tabs.
+  const waiting = useVotesWaiting(resolveUserWallet(user), user?.role !== "admin");
+  const { formatMUSD } = useCurrency();
+  // Property-sale steps only the platform admin can do (confirm, open voting, finalize, ...).
+  const adminTasks = useAdminSaleTasks(user?.role === "admin");
+  // Sale news for investors and asset owners: approved, confirmed by the platform, complete, rejected, cancelled.
+  const saleAlerts = useSaleAlerts(!!user && user.role !== "admin");
+  const badgeFor = { "/sales": waiting.sales + waiting.claims + adminTasks.total, "/governance": waiting.sales + waiting.proposals };
+  const votesWaiting = waiting.sales + waiting.proposals;
   const navigate = useNavigate();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(() => {
@@ -155,6 +175,12 @@ export default function AppShell({ children }) {
                         {isActive && <span aria-hidden className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r-full bg-indigo-400" />}
                         <Icon className={`w-5 h-5 shrink-0 ${isActive ? "text-indigo-300" : ""}`} />
                         {(!collapsed || isMobile) && <span>{label}</span>}
+                        {badgeFor[to] > 0 && (
+                          <span
+                            aria-label={`${badgeFor[to]} item${badgeFor[to] === 1 ? "" : "s"} waiting for you`}
+                            className={`min-w-[20px] h-5 px-1.5 rounded-full bg-[#1fe06f] text-[#06130b] text-[11px] font-bold flex items-center justify-center ${collapsed && !isMobile ? "absolute top-1 right-1" : "ml-auto"}`}
+                          >{badgeFor[to]}</span>
+                        )}
                       </>
                     )}
                   </NavLink>
@@ -250,6 +276,51 @@ export default function AppShell({ children }) {
             </div>
           </header>
 
+          {(waiting.claims > 0 || votesWaiting > 0 || adminTasks.total > 0 || saleAlerts.alerts.length > 0) && (
+            <div role="status" className="px-4 sm:px-6 pt-4 space-y-2">
+              {saleAlerts.alerts.slice(0, 3).map((a) => (
+                <div key={a.key} className="flex items-start gap-3 rounded-xl border border-sky-400/40 bg-sky-400/10 px-4 py-3 text-sm text-sky-100">
+                  <Gavel className="w-5 h-5 shrink-0 mt-0.5 text-sky-300" />
+                  <Link to="/sales" className="flex-1 min-w-0 hover:underline">
+                    <strong className="text-white">{a.text.title}.</strong> {a.text.body}
+                  </Link>
+                  <button type="button" onClick={() => saleAlerts.dismiss(a.key)} aria-label="Dismiss" className="shrink-0 p-0.5 rounded hover:bg-sky-400/20"><X className="w-4 h-4" /></button>
+                </div>
+              ))}
+              {saleAlerts.alerts.length > 3 && (
+                <button type="button" onClick={saleAlerts.dismissAll} className="text-xs text-sky-200 underline">
+                  {saleAlerts.alerts.length - 3} more sale update{saleAlerts.alerts.length - 3 === 1 ? "" : "s"}. Dismiss all
+                </button>
+              )}
+              {adminTasks.total > 0 && (
+                <Link to="/sales" className="flex items-center gap-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-100 hover:bg-amber-400/15">
+                  <Gavel className="w-5 h-5 shrink-0 text-amber-300" />
+                  <span>
+                    <strong className="text-white">Property sales need you:</strong>{" "}
+                    {[
+                      adminTasks.confirm && `${adminTasks.confirm} to confirm (vote passed)`,
+                      adminTasks.finalize && `${adminTasks.finalize} vote${adminTasks.finalize === 1 ? "" : "s"} to finalize`,
+                      adminTasks.relay && `${adminTasks.relay} with signed votes to submit`,
+                      adminTasks.open && `${adminTasks.open} to open for voting`,
+                      adminTasks.deliver && `${adminTasks.deliver} with tokens to deliver`,
+                    ].filter(Boolean).join(" · ")}. Open Property Sales.
+                  </span>
+                </Link>
+              )}
+              {waiting.claims > 0 && (
+                <Link to="/sales" className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-100 hover:bg-emerald-500/15">
+                  <Banknote className="w-5 h-5 shrink-0 text-emerald-300" />
+                  <span><strong className="text-white">{formatMUSD(waiting.claimTotal)} is ready to claim</strong> from {waiting.claims} property sale{waiting.claims === 1 ? "" : "s"}. Open Property Sales and click Claim to receive it in your wallet.</span>
+                </Link>
+              )}
+              {votesWaiting > 0 && (
+                <Link to="/governance" className="flex items-center gap-3 rounded-xl border border-indigo-500/40 bg-indigo-500/10 px-4 py-3 text-sm text-indigo-100 hover:bg-indigo-500/15">
+                  <Vote className="w-5 h-5 shrink-0 text-indigo-300" />
+                  <span><strong className="text-white">{votesWaiting} vote{votesWaiting === 1 ? "" : "s"} waiting for you.</strong> Open Property Votes to have your say.</span>
+                </Link>
+              )}
+            </div>
+          )}
           <main id="main" tabIndex={-1} className="flex-1 min-w-0 outline-none">{children}</main>
         </div>
       </div>
