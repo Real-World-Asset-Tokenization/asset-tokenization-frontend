@@ -295,6 +295,7 @@ export function AssetDetail({
                   <p className="text-[#c3cae2] leading-relaxed">{asset.description || "The owner has not added a description."}</p>
                   <dl className="grid sm:grid-cols-2 gap-x-10 mt-4 text-sm">
                     <div className="flex justify-between py-2.5 border-b border-[#1b2440]"><dt className="text-[#98a2c3]">Property type</dt><dd className="text-white capitalize">{(asset.propertyType || asset.assetType || "—").replace(/_/g, " ")}</dd></div>
+                    {asset.landSize != null && <div className="flex justify-between py-2.5 border-b border-[#1b2440]"><dt className="text-[#98a2c3]">Land size</dt><dd className="text-white">{Number(asset.landSize).toLocaleString()} perches</dd></div>}
                     <div className="flex justify-between py-2.5 border-b border-[#1b2440]"><dt className="text-[#98a2c3]">Total tokens</dt><dd className="text-white">{Number(asset.totalShares).toLocaleString()}</dd></div>
                     <div className="flex justify-between py-2.5 border-b border-[#1b2440] sm:col-span-2 gap-4"><dt className="text-[#98a2c3]">Issuer wallet</dt><dd className="text-white font-mono text-xs break-all text-right">{asset.ownerWallet}</dd></div>
                   </dl>
