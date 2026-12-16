@@ -117,6 +117,7 @@ export default function OwnerAssetDetail() {
           <Card title="Land record" subtitle={[asset.symbol, `submitted ${asset.createdAt ? fmtDate(asset.createdAt) : "—"}`].filter(Boolean).join(" · ")}>
             <dl className="grid md:grid-cols-2 md:gap-x-10">
               <Field k="Location" v={asset.location} />
+              <Field k="Land size" v={asset.landSize != null ? `${Number(asset.landSize).toLocaleString()} perches` : null} />
               <Field k="Asset type" v={humanType(asset)} capitalize />
               <Field k="Submitted valuation" v={asset.valuationLKR ?? asset.valuation ? whole(asset.valuationLKR ?? asset.valuation) : null} />
               <Field k="Approved valuation (on-chain)" v={p ? whole(p.approvedValuation) : onChain ? "Loading…" : "Not tokenized yet"} />
