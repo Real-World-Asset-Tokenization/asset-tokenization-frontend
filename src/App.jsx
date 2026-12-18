@@ -28,7 +28,6 @@ import TokenizationStatus from './pages/TokenizationStatus';
 import OwnerPortfolio from './pages/OwnerPortfolio';
 import PropertyRevaluation from './pages/PropertyRevaluation';
 import ValuationApprovals from './pages/ValuationApprovals';
-import DecisionSupport from './pages/DecisionSupport';
 import Settings from './pages/Settings';
 import OwnershipLedger from './pages/OwnershipLedger';
 import AppShell from './components/layout/AppShell';
@@ -46,7 +45,7 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/marketplace" element={<Marketplace />} />
-      <Route path="/decision-support" element={<DecisionSupport />} />
+      <Route path="/decision-support" element={<Navigate to="/marketplace?tab=properties" replace />} />
       <Route path="/marketplace/sell" element={<CreateListing />} />
       <Route path="/owner/release" element={<ReleaseTokens />} />
       <Route path="/owner/release/:assetId" element={<CreateListing mode="release" />} />
