@@ -156,12 +156,9 @@ export default function DecisionSupport() {
   const { formatLKR } = useCurrency();
   const [form, setForm] = useState(DEFAULT_FORM);
   const [editingProfile, setEditingProfile] = useState(false);
-  const [tab, setTab] = useState("live");
   const [liveData, setLiveData] = useState(null);
-  const [benchmarkData, setBenchmarkData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [benchmarkLoading, setBenchmarkLoading] = useState(false);
   const [error, setError] = useState("");
   const [explanations, setExplanations] = useState({});
   const [explainingId, setExplainingId] = useState(null);
@@ -175,23 +172,6 @@ export default function DecisionSupport() {
     riskAcceptancePct: Number(current.riskAcceptancePct) || 20,
     dropReaction: current.dropReaction,
   });
-
-  const loadBenchmark = useCallback(async (profilePayload) => {
-    if (!profilePayload?.budgetLkr) return;
-    setBenchmarkLoading(true);
-    try {
-      const res = await recommendationsAPI.matchBenchmark({
-        budgetLkr: profilePayload.budgetLkr,
-        locPref: profilePayload.locPref || "",
-        typePref: profilePayload.typePref || "",
-      });
-      setBenchmarkData(res.data?.data || null);
-    } catch {
-      setBenchmarkData(null);
-    } finally {
-      setBenchmarkLoading(false);
-    }
-  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -211,7 +191,6 @@ export default function DecisionSupport() {
           dropReaction: data.profile.dropReaction || "hold",
         });
         setEditingProfile(false);
-        loadBenchmark(data.profile);
       } else {
         setEditingProfile(true);
       }
@@ -220,7 +199,7 @@ export default function DecisionSupport() {
     } finally {
       setLoading(false);
     }
-  }, [loadBenchmark]);
+  }, []);
 
   useEffect(() => {
     loadAll();
@@ -466,130 +445,60 @@ export default function DecisionSupport() {
             />
           </div>
 
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => setTab("live")}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${
-                tab === "live"
-                  ? "bg-indigo-600 text-white"
-                  : "border border-[#1b2440] bg-[#0e1426] text-[#c3cae2] hover:text-white"
-              }`}
-            >
-              Tokenized Properties ({liveData.tokenizedCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("benchmark")}
-              className={`px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer ${
-                tab === "benchmark"
-                  ? "bg-indigo-600 text-white"
-                  : "border border-[#1b2440] bg-[#0e1426] text-[#c3cae2] hover:text-white"
-              }`}
-            >
-              Colombo Market Benchmark ({benchmarkData?.matchCount ?? "…"})
-            </button>
-          </div>
+          {liveData.tokenizedCount === 0 ? (
+            <Card title="No tokenized properties on the platform yet">
+              <Empty>
+                Once an Asset Owner submits a property and it is verified and tokenized, your personalized recommendations will appear here automatically.
+              </Empty>
+            </Card>
+          ) : (
+            <div className="space-y-6">
+              <section className="space-y-3">
+                <h2 className="text-lg font-semibold text-white">
+                  Recommended Tokenized Properties ({liveData.recommended.length})
+                </h2>
+                {liveData.recommended.length ? (
+                  <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {liveData.recommended.map((prop) => (
+                      <AssetMatchCard
+                        key={prop.propertyId}
+                        prop={prop}
+                        formatLKR={formatLKR}
+                        explanation={explanations[prop.assetId]}
+                        loadingExplain={explainingId === prop.assetId}
+                        onExplain={handleExplain}
+                      />
+                    ))}
+                  </div>
+                ) : (
+                  <Card>
+                    <Empty>
+                      No tokenized property currently satisfies all three rules for your saved preferences. Try adjusting your budget or location filter above.
+                    </Empty>
+                  </Card>
+                )}
+              </section>
 
-          {tab === "live" ? (
-            liveData.tokenizedCount === 0 ? (
-              <Card title="No tokenized properties on the platform yet">
-                <Empty>
-                  Once an Asset Owner submits a property and it is verified and tokenized, your personalized recommendations will appear here automatically. Switch to the <strong>Colombo Market Benchmark</strong> tab above to test your profile against the 4,317 real Colombo land listings.
-                </Empty>
-              </Card>
-            ) : (
-              <div className="space-y-6">
+              {liveData.outside.length > 0 && (
                 <section className="space-y-3">
                   <h2 className="text-lg font-semibold text-white">
-                    Recommended Tokenized Properties ({liveData.recommended.length})
+                    Outside Your Profile ({liveData.outside.length})
                   </h2>
-                  {liveData.recommended.length ? (
-                    <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-                      {liveData.recommended.map((prop) => (
-                        <AssetMatchCard
-                          key={prop.propertyId}
-                          prop={prop}
-                          formatLKR={formatLKR}
-                          explanation={explanations[prop.assetId]}
-                          loadingExplain={explainingId === prop.assetId}
-                          onExplain={handleExplain}
-                        />
-                      ))}
-                    </div>
-                  ) : (
-                    <Card>
-                      <Empty>
-                        No tokenized property currently satisfies all three rules for your saved preferences. Try adjusting your budget or location filter above.
-                      </Empty>
-                    </Card>
-                  )}
+                  <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {liveData.outside.map((prop) => (
+                      <AssetMatchCard
+                        key={prop.propertyId}
+                        prop={prop}
+                        formatLKR={formatLKR}
+                        explanation={explanations[prop.assetId]}
+                        loadingExplain={explainingId === prop.assetId}
+                        onExplain={handleExplain}
+                      />
+                    ))}
+                  </div>
                 </section>
-
-                {liveData.outside.length > 0 && (
-                  <section className="space-y-3">
-                    <h2 className="text-lg font-semibold text-white">
-                      Outside Your Profile ({liveData.outside.length})
-                    </h2>
-                    <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-                      {liveData.outside.map((prop) => (
-                        <AssetMatchCard
-                          key={prop.propertyId}
-                          prop={prop}
-                          formatLKR={formatLKR}
-                          explanation={explanations[prop.assetId]}
-                          loadingExplain={explainingId === prop.assetId}
-                          onExplain={handleExplain}
-                        />
-                      ))}
-                    </div>
-                  </section>
-                )}
-              </div>
-            )
-          ) : (
-            <Card
-              title="Colombo Land Market Benchmark (2021 Dataset)"
-              subtitle={
-                benchmarkData
-                  ? `${benchmarkData.matchCount.toLocaleString()} of ${benchmarkData.listingCount.toLocaleString()} real Colombo land adverts matched your budget/preferences (showing top ${benchmarkData.shown}). These are market adverts, not tokenized properties.`
-                  : "Scoring 4,317 Colombo land listings with Random Forest (land-v1)…"
-              }
-            >
-              {benchmarkLoading ? (
-                <p className="text-sm text-[#98a2c3]">Running ML market benchmark…</p>
-              ) : !benchmarkData?.results?.length ? (
-                <Empty>No 2021 Colombo land adverts matched that budget/filter combination (remember whole-perch land prices are higher than fractional token prices).</Empty>
-              ) : (
-                <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4">
-                  {benchmarkData.results.map((item) => (
-                    <div
-                      key={item.listingId}
-                      className="rounded-xl border border-[#1b2440] bg-[#0e1426] p-4 space-y-2.5"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="text-xs text-[#6b7599]">{item.listingId} · {item.postedDate}</p>
-                          <h3 className="text-base font-bold text-white capitalize">{item.area}</h3>
-                        </div>
-                        <Badge tone="good">{Math.round(item.matchProbability * 100)}% match</Badge>
-                      </div>
-                      <p className="text-lg font-bold text-emerald-300 tabular-nums">
-                        {formatLKR(item.pricePerPerch)} <span className="text-xs font-normal text-[#98a2c3]">/ perch</span>
-                      </p>
-                      <p className="text-xs text-[#98a2c3]">
-                        {item.landSizePerches} perches · {item.distanceFromFort} km from Fort · {item.landType}
-                      </p>
-                      <ul className="space-y-1 text-xs text-[#c3cae2]">
-                        {item.reasons.map((r) => (
-                          <li key={r}>• {r}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  ))}
-                </div>
               )}
-            </Card>
+            </div>
           )}
         </>
       )}
