@@ -278,6 +278,15 @@ export const gasAPI = {
   sync: () => api.post('/gas/sync'),
 };
 
+export const recommendationsAPI = {
+  getProfile: () => api.get('/recommendations/profile'),
+  saveProfile: (data) => api.put('/recommendations/profile', data),
+  getAssets: (params) => api.get('/recommendations/assets', { params }),
+  scoreAssets: (data) => api.post('/recommendations/assets', data),
+  explainAsset: (assetId) => api.get(`/recommendations/assets/${assetId}/explain`),
+  matchBenchmark: (data) => api.post('/recommendations/match', data),
+};
+
 // Public, read-only ownership ledger rebuilt from on-chain transfer logs.
 export const ledgerAPI = {
   getAsset: (assetId) => api.get(`/ledger/${assetId}`),

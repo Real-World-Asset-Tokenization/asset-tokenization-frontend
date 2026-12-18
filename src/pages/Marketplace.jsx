@@ -15,6 +15,7 @@ import { AssetDetail } from "../components/AssetExplorer";
 import MarketWatch from "../components/market/MarketWatch";
 import MarketOverview from "../components/market/MarketOverview";
 import WholeAssetSalesSection from "../components/market/WholeAssetSalesSection";
+import { InvestorShop } from "../components/market/InvestorShop";
 import { useCurrency } from "../context/CurrencyContext";
 import { useAuth } from "../context/AuthContext";
 import { resolveUserWallet } from "../lib/walletResolver";
@@ -25,6 +26,7 @@ import { ActionButton, Stat, Badge, SellerTag, cardClass, pageClass, fmtDate } f
 const PRICE_WARNING_RATIO = 0.5;
 
 const TABS = [
+  ["properties", "Properties"],
   ["market", "Market"],
   ["offers", "All offers"],
   ["mine", "My orders"],
@@ -53,8 +55,8 @@ export default function Marketplace() {
 
   const { assets, listings, reference, feeBps, assetsLoading, listingsLoading, assetsError, listingsError, reload, loadListings } = data;
   const rawTab = params.get("tab");
-  const normalizedTab = rawTab === "browse" || rawTab === "deals" ? "market" : rawTab === "purchases" ? "mine" : rawTab;
-  const tab = TABS.some(([k]) => k === normalizedTab) ? normalizedTab : "market";
+  const normalizedTab = rawTab === "browse" || rawTab === "deals" ? "properties" : rawTab === "purchases" ? "mine" : rawTab;
+  const tab = TABS.some(([k]) => k === normalizedTab) ? normalizedTab : "properties";
   const setTab = (k) => {
     const next = new URLSearchParams(params);
     next.set("tab", k);
@@ -275,6 +277,20 @@ export default function Marketplace() {
           {assetsError || listingsError}
           <button onClick={reload} className="underline">Retry</button>
         </p>
+      )}
+
+      {tab === "properties" && (
+        <InvestorShop
+          assets={assets}
+          offers={active}
+          reference={reference}
+          trades={market.trades}
+          loading={assetsLoading || listingsLoading}
+          error={assetsError || listingsError}
+          onRetry={reload}
+          cash={cash}
+          wallet={wallet}
+        />
       )}
 
       {tab === "market" && !assetsLoading && !listingsLoading && market.trades != null && assets.length > 0 && (
