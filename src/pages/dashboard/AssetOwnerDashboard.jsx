@@ -101,6 +101,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
     currency: "LKR",
     totalShares: 1000,
     location: "",
+    landSize: "",
     description: ""
   });
 
@@ -248,6 +249,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
     if (assetUploadData.symbol.trim()) formData.append("symbol", assetUploadData.symbol.trim());
     formData.append("totalShares", assetUploadData.totalShares);
     formData.append("location", assetUploadData.location);
+    if (assetUploadData.landSize !== "") formData.append("landSize", assetUploadData.landSize);
     formData.append("description", assetUploadData.description);
     formData.append("issuerWallet", selectedOwnerWallet);
 
@@ -270,6 +272,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
         currency: "LKR",
         totalShares: 1000,
         location: "",
+        landSize: "",
         description: ""
       });
       setAssetFiles({
@@ -1092,9 +1095,16 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                           <input id="asset-location" type="text" value={assetUploadData.location} onChange={(e) => setAssetUploadData({ ...assetUploadData, location: e.target.value })} placeholder="e.g. Kegalle, Sabaragamuwa" className={field} required />
                         </div>
                       </div>
-                      <div>
-                        <label className={label} htmlFor="asset-desc">Short description <span className="text-[#98a2c3] font-normal">(optional)</span></label>
-                        <input id="asset-desc" type="text" value={assetUploadData.description} onChange={(e) => setAssetUploadData({ ...assetUploadData, description: e.target.value })} placeholder="Land size, building, road access…" className={field} />
+                      <div className="grid sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className={label} htmlFor="asset-landsize">Land size (perches) <span className="text-[#98a2c3] font-normal">(optional)</span></label>
+                          <input id="asset-landsize" type="number" min="0" step="any" value={assetUploadData.landSize} onChange={(e) => setAssetUploadData({ ...assetUploadData, landSize: e.target.value })} placeholder="e.g. 20" className={field} />
+                          <p className={hint}>Total extent of the land parcel.</p>
+                        </div>
+                        <div>
+                          <label className={label} htmlFor="asset-desc">Short description <span className="text-[#98a2c3] font-normal">(optional)</span></label>
+                          <input id="asset-desc" type="text" value={assetUploadData.description} onChange={(e) => setAssetUploadData({ ...assetUploadData, description: e.target.value })} placeholder="Building, road access…" className={field} />
+                        </div>
                       </div>
                     </section>
 
