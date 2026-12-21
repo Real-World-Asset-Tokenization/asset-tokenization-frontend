@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useContext } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Wallet, ShieldCheck, RefreshCw, AlertTriangle, ExternalLink, User, Building, LogOut, LogIn, PlusCircle, Check } from "lucide-react";
-import { checkAndSwitchNetwork, LOCAL_CHAIN_ID, getPaymentTokenBalance, selectLinkedWallet, walletImportHelp } from "../services/contractService";
+import { checkAndSwitchNetwork, LOCAL_CHAIN_ID, getPaymentTokenBalance, getReadonlyProvider, selectLinkedWallet, walletImportHelp } from "../services/contractService";
 import CurrencyPicker from "./CurrencyPicker";
 import AddWalletModal from "./AddWalletModal";
 import { useCurrency } from "../context/CurrencyContext";
@@ -32,6 +32,7 @@ function NavbarInner({ embedded }) {
   const [mmAccounts, setMmAccounts] = useState([]);
   const [mUsdBalance, setMUsdBalance] = useState(null);
   const [balanceError, setBalanceError] = useState("");
+  const [ethBalance, setEthBalance] = useState(null);
   const [isWrongNetwork, setIsWrongNetwork] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [showAddWalletModal, setShowAddWalletModal] = useState(false);
@@ -86,7 +87,17 @@ function NavbarInner({ embedded }) {
   const fetchBalance = useCallback(async (address) => {
     if (!address) {
       setMUsdBalance(0);
+      setEthBalance(null);
       return;
+    }
+    // Native Sepolia ETH balance (the same number MetaMask shows). Independent of the mUSD read.
+    try {
+      const provider = getReadonlyProvider();
+      const wei = await provider.getBalance(address);
+      provider.destroy();
+      if (walletRef.current === address) setEthBalance(Number(wei) / 1e18);
+    } catch (err) {
+      console.warn("Could not fetch ETH balance:", err);
     }
     try {
       const bal = await getPaymentTokenBalance(address, { throwOnError: true });
@@ -252,7 +263,9 @@ function NavbarInner({ embedded }) {
                 {userWallet ? (
                   <>
                     <div className="hidden sm:flex flex-col text-right whitespace-nowrap">
-                      <span className="text-xs text-zinc-400">Demo balance</span>
+                      <span className="text-xs text-zinc-400">
+                        {ethBalance == null ? "Sepolia ETH …" : `${ethBalance.toFixed(4)} SepoliaETH`}
+                      </span>
                       <span className="text-xs font-semibold text-emerald-400">
                         {mUsdBalance == null ? (balanceError || "Loading balance…") : formatMUSD(mUsdBalance, { showCode: true })}
                       </span>
