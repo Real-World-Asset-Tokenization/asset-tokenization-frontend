@@ -10,6 +10,7 @@ import { isAssetOwnedByUser } from "../../lib/assetOwnership";
 import Navbar from "../../components/Navbar";
 import AddWalletModal from "../../components/AddWalletModal";
 import LivenessDetection from "../../components/LivenessDetection";
+import LocationPicker from "../../components/LocationPicker";
 import IdMethodPicker, { idMethod } from "../../components/IdMethodPicker";
 import {
   Building,
@@ -72,6 +73,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
   const assets = loadedAssets.filter(asset => isAssetOwnedByUser(asset, user));
   const [assetLoading, setAssetLoading] = useState(false);
   const [showAddAssetModal, setShowAddAssetModalState] = useState(openNew);
+  const [showLocationMap, setShowLocationMap] = useState(false);
   useEffect(() => { setShowAddAssetModalState(openNew); }, [openNew]);
   // Closing the form opened from "Submit Asset" returns to My Assets.
   const setShowAddAssetModal = (open) => {
@@ -101,6 +103,8 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
     currency: "LKR",
     totalShares: 1000,
     location: "",
+    latitude: "",
+    longitude: "",
     landSize: "",
     description: ""
   });
@@ -249,6 +253,10 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
     if (assetUploadData.symbol.trim()) formData.append("symbol", assetUploadData.symbol.trim());
     formData.append("totalShares", assetUploadData.totalShares);
     formData.append("location", assetUploadData.location);
+    if (assetUploadData.latitude !== "") {
+      formData.append("latitude", String(assetUploadData.latitude));
+      formData.append("longitude", String(assetUploadData.longitude));
+    }
     if (assetUploadData.landSize !== "") formData.append("landSize", assetUploadData.landSize);
     formData.append("description", assetUploadData.description);
     formData.append("issuerWallet", selectedOwnerWallet);
@@ -272,6 +280,8 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
         currency: "LKR",
         totalShares: 1000,
         location: "",
+        latitude: "",
+        longitude: "",
         landSize: "",
         description: ""
       });
@@ -1045,7 +1055,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
           const label = "block text-sm font-medium text-[#c3cae2] mb-1.5";
           const hint = "text-xs text-[#98a2c3] mt-1.5";
           const fileBox = (name, title, note) => (
-            <label className={`flex items-center gap-3 rounded-xl border border-dashed p-3.5 cursor-pointer ${assetFiles[name] ? "border-emerald-500/50 bg-emerald-500/5" : "border-[#29345a] bg-[#0e1426] hover:border-indigo-500/60"}`}>
+            <label className={`relative flex items-center gap-3 rounded-xl border border-dashed p-3.5 cursor-pointer ${assetFiles[name] ? "border-emerald-500/50 bg-emerald-500/5" : "border-[#29345a] bg-[#0e1426] hover:border-indigo-500/60"}`}>
               <span className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${assetFiles[name] ? "bg-emerald-500/15 text-emerald-300" : "bg-indigo-500/10 text-indigo-300"}`}>
                 {assetFiles[name] ? <CheckCircle2 className="w-4 h-4" /> : <FileText className="w-4 h-4" />}
               </span>
@@ -1053,11 +1063,20 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                 <span className="block text-sm font-medium text-white">{title}</span>
                 <span className="block text-xs text-[#98a2c3] truncate">{assetFiles[name] ? assetFiles[name].name : note}</span>
               </span>
-              <input type="file" accept="image/*,.pdf" className="sr-only" onChange={(e) => setAssetFiles({ ...assetFiles, [name]: e.target.files?.[0] })} />
+              <input type="file" accept="image/*,.pdf" className="sr-only" onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file && file.size > 5 * 1024 * 1024) {
+                  setError(`"${file.name}" is ${(file.size / 1048576).toFixed(1)} MB. Each file must be 5 MB or smaller. Compress it or choose a smaller scan.`);
+                  e.target.value = "";
+                  return;
+                }
+                setError("");
+                setAssetFiles({ ...assetFiles, [name]: file });
+              }} />
             </label>
           );
           return (
-            <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="Submit a property">
+            <div className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-3 sm:p-4" role="dialog" aria-modal="true" aria-label="Submit a property">
               <div className="bg-[#0b1124] border border-[#1b2440] rounded-2xl w-full max-w-2xl shadow-2xl relative max-h-[92vh] flex flex-col overflow-hidden">
                 <div className="flex items-start justify-between gap-4 p-5 sm:p-6 border-b border-[#1b2440]">
                   <div className="flex items-center gap-3 min-w-0">
@@ -1092,8 +1111,24 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
                         </div>
                         <div>
                           <label className={label} htmlFor="asset-location">Location <span className="text-rose-300">*</span></label>
-                          <input id="asset-location" type="text" value={assetUploadData.location} onChange={(e) => setAssetUploadData({ ...assetUploadData, location: e.target.value })} placeholder="e.g. Kegalle, Sabaragamuwa" className={field} required />
+                          <input id="asset-location" type="text" value={assetUploadData.location} onChange={(e) => setAssetUploadData({ ...assetUploadData, location: e.target.value })} placeholder="Pick on the map or type, e.g. Kegalle" className={field} required />
                         </div>
+                      </div>
+                      <div>
+                        <button type="button" onClick={() => setShowLocationMap((v) => !v)} className="text-sm font-medium text-indigo-300 hover:text-indigo-200">
+                          {showLocationMap ? "Hide map" : "Pick location on map"}
+                        </button>
+                        {showLocationMap && (
+                          <div className="mt-2">
+                            <LocationPicker
+                              latitude={assetUploadData.latitude}
+                              longitude={assetUploadData.longitude}
+                              onChange={({ latitude, longitude, name }) =>
+                                setAssetUploadData((d) => ({ ...d, latitude, longitude, location: name || d.location }))
+                              }
+                            />
+                          </div>
+                        )}
                       </div>
                       <div className="grid sm:grid-cols-2 gap-4">
                         <div>

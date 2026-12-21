@@ -18,7 +18,7 @@ export function useSaleAlerts(enabled) {
     if (!enabled) { setAlerts([]); return; }
     try {
       const rows = (await notificationsAPI.list()).data.data;
-      setAlerts(rows.map((n) => ({ key: n._id, offerId: n.offerId, text: { title: n.title, body: n.body } })));
+      setAlerts(rows.map((n) => ({ key: n._id, offerId: n.offerId, link: n.link, text: { title: n.title, body: n.body } })));
     } catch {
       // Keep what is on screen; the next refresh tries again.
     }

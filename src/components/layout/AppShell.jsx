@@ -281,7 +281,7 @@ export default function AppShell({ children }) {
               {saleAlerts.alerts.slice(0, 3).map((a) => (
                 <div key={a.key} className="flex items-start gap-3 rounded-xl border border-sky-400/40 bg-sky-400/10 px-4 py-3 text-sm text-sky-100">
                   <Gavel className="w-5 h-5 shrink-0 mt-0.5 text-sky-300" />
-                  <Link to="/sales" className="flex-1 min-w-0 hover:underline">
+                  <Link to={a.link || "/sales"} className="flex-1 min-w-0 hover:underline">
                     <strong className="text-white">{a.text.title}.</strong> {a.text.body}
                   </Link>
                   <button type="button" onClick={() => saleAlerts.dismiss(a.key)} aria-label="Dismiss" className="shrink-0 p-0.5 rounded hover:bg-sky-400/20"><X className="w-4 h-4" /></button>
