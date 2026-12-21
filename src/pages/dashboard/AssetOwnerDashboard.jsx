@@ -664,7 +664,7 @@ export default function AssetOwnerDashboard({ view = "assets", openNew = false }
             </div>
 
             {searchQuery && (
-              <p className="text-sm text-zinc-400">Showing assets matching “{searchParams.get("q")}”. <Link to="/owner/assets" className="text-blue-300">Clear search</Link></p>
+              <p className="text-sm text-zinc-400">Showing assets matching “{searchParams.get("q") }”. <Link to="/owner/assets" className="text-blue-300">Clear search</Link></p>
             )}
             {/* Assets Grid */}
             {assetLoading ? (

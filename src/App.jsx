@@ -45,6 +45,7 @@ function AppRoutes() {
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
       <Route path="/marketplace" element={<Marketplace />} />
+      <Route path="/decision-support" element={<Navigate to="/marketplace?tab=properties" replace />} />
       <Route path="/marketplace/sell" element={<CreateListing />} />
       <Route path="/owner/release" element={<ReleaseTokens />} />
       <Route path="/owner/release/:assetId" element={<CreateListing mode="release" />} />
